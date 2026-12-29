@@ -1,0 +1,659 @@
+{
+  "generated_at": "2026-12-29T12:03:50.479588+00:00",
+  "selection_rule": "Highest holdout F1 score (at_risk = 1); ties broken by holdout ROC-AUC.",
+  "split_strategy": "Stratified 80/20 train/test split (random_state=42); 5-fold Stratified CV on train split only.",
+  "imbalance_strategy": "class_weight='balanced' for Logistic Regression & Random Forest; scale_pos_weight = n_negative / n_positive for XGBoost.",
+  "positive_class_definition": "at_risk = 1 when final grade G3 < 10 (out of 20); 0 = Pass (G3 >= 10).",
+  "versions": {
+    "python": "3.13.7",
+    "scikit_learn": "1.10.0",
+    "xgboost": "3.5.0",
+    "shap": "0.54.1",
+    "pandas": "3.1.2",
+    "numpy": "2.6.0"
+  },
+  "dataset_summary": {
+    "dataset_name": "UCI Student Performance (Portuguese Secondary School)",
+    "uci_id": 320,
+    "raw_rows": 649,
+    "rows_after_dedup": 649,
+    "duplicates_removed": 0,
+    "num_columns": 33,
+    "columns": [
+      "school",
+      "sex",
+      "age",
+      "address",
+      "famsize",
+      "Pstatus",
+      "Medu",
+      "Fedu",
+      "Mjob",
+      "Fjob",
+      "reason",
+      "guardian",
+      "traveltime",
+      "studytime",
+      "failures",
+      "schoolsup",
+      "famsup",
+      "paid",
+      "activities",
+      "nursery",
+      "higher",
+      "internet",
+      "romantic",
+      "famrel",
+      "freetime",
+      "goout",
+      "Dalc",
+      "Walc",
+      "health",
+      "absences",
+      "G1",
+      "G2",
+      "G3"
+    ],
+    "total_missing_values": 0,
+    "missing_by_column": {},
+    "target_column": "G3",
+    "target_rule": "at_risk = 1 if G3 < 10 else 0 (Pass)",
+    "g3_min": 0.0,
+    "g3_max": 19.0,
+    "g3_mean": 11.91,
+    "class_distribution": {
+      "at_risk_count": 100,
+      "pass_count": 549,
+      "at_risk_rate": 0.1541,
+      "pass_rate": 0.8459
+    },
+    "train_rows": 519,
+    "test_rows": 130,
+    "train_at_risk_count": 80,
+    "train_pass_count": 439,
+    "test_at_risk_count": 20,
+    "test_pass_count": 110
+  },
+  "modes": {
+    "early": {
+      "display_name": "Early Warning (No Prior Grades)",
+      "description": "Excludes G1, G2, and G3 to predict risk purely from study habits, absences, past failures, and student/family context before midterms.",
+      "num_features": 30,
+      "features": [
+        "school",
+        "sex",
+        "age",
+        "address",
+        "famsize",
+        "Pstatus",
+        "Medu",
+        "Fedu",
+        "Mjob",
+        "Fjob",
+        "reason",
+        "guardian",
+        "traveltime",
+        "studytime",
+        "failures",
+        "schoolsup",
+        "famsup",
+        "paid",
+        "activities",
+        "nursery",
+        "higher",
+        "internet",
+        "romantic",
+        "famrel",
+        "freetime",
+        "goout",
+        "Dalc",
+        "Walc",
+        "health",
+        "absences"
+      ],
+      "numeric_features": [
+        "age",
+        "Medu",
+        "Fedu",
+        "traveltime",
+        "studytime",
+        "failures",
+        "famrel",
+        "freetime",
+        "goout",
+        "Dalc",
+        "Walc",
+        "health",
+        "absences"
+      ],
+      "categorical_features": [
+        "school",
+        "sex",
+        "address",
+        "famsize",
+        "Pstatus",
+        "Mjob",
+        "Fjob",
+        "reason",
+        "guardian",
+        "schoolsup",
+        "famsup",
+        "paid",
+        "activities",
+        "nursery",
+        "higher",
+        "internet",
+        "romantic"
+      ],
+      "excluded_columns": [
+        "G1",
+        "G2",
+        "G3"
+      ],
+      "scale_pos_weight": 5.4875,
+      "best_model": "Random Forest",
+      "best_metrics": {
+        "accuracy": 0.7769,
+        "precision": 0.3902,
+        "recall": 0.8,
+        "f1": 0.5246,
+        "roc_auc": 0.8223,
+        "confusion_matrix": {
+          "matrix": [
+            [
+              85,
+              25
+            ],
+            [
+              4,
+              16
+            ]
+          ],
+          "tn": 85,
+          "fp": 25,
+          "fn": 4,
+          "tp": 16
+        },
+        "cv_f1_mean": 0.5105,
+        "cv_f1_std": 0.071,
+        "cv_roc_auc_mean": 0.8434,
+        "cv_roc_auc_std": 0.0518,
+        "best_params": {
+          "max_depth": 4,
+          "min_samples_leaf": 5,
+          "n_estimators": 200
+        }
+      },
+      "models": {
+        "Logistic Regression": {
+          "accuracy": 0.7692,
+          "precision": 0.3529,
+          "recall": 0.6,
+          "f1": 0.4444,
+          "roc_auc": 0.7759,
+          "confusion_matrix": {
+            "matrix": [
+              [
+                88,
+                22
+              ],
+              [
+                8,
+                12
+              ]
+            ],
+            "tn": 88,
+            "fp": 22,
+            "fn": 8,
+            "tp": 12
+          },
+          "cv_f1_mean": 0.4395,
+          "cv_f1_std": 0.0463,
+          "cv_roc_auc_mean": 0.7592,
+          "cv_roc_auc_std": 0.063,
+          "best_params": {
+            "C": 1.0,
+            "class_weight": "balanced"
+          }
+        },
+        "Random Forest": {
+          "accuracy": 0.7769,
+          "precision": 0.3902,
+          "recall": 0.8,
+          "f1": 0.5246,
+          "roc_auc": 0.8223,
+          "confusion_matrix": {
+            "matrix": [
+              [
+                85,
+                25
+              ],
+              [
+                4,
+                16
+              ]
+            ],
+            "tn": 85,
+            "fp": 25,
+            "fn": 4,
+            "tp": 16
+          },
+          "cv_f1_mean": 0.5105,
+          "cv_f1_std": 0.071,
+          "cv_roc_auc_mean": 0.8434,
+          "cv_roc_auc_std": 0.0518,
+          "best_params": {
+            "max_depth": 4,
+            "min_samples_leaf": 5,
+            "n_estimators": 200
+          }
+        },
+        "XGBoost": {
+          "accuracy": 0.8,
+          "precision": 0.4062,
+          "recall": 0.65,
+          "f1": 0.5,
+          "roc_auc": 0.7918,
+          "confusion_matrix": {
+            "matrix": [
+              [
+                91,
+                19
+              ],
+              [
+                7,
+                13
+              ]
+            ],
+            "tn": 91,
+            "fp": 19,
+            "fn": 7,
+            "tp": 13
+          },
+          "cv_f1_mean": 0.5048,
+          "cv_f1_std": 0.0803,
+          "cv_roc_auc_mean": 0.8296,
+          "cv_roc_auc_std": 0.0327,
+          "best_params": {
+            "learning_rate": 0.05,
+            "max_depth": 2,
+            "min_child_weight": 2,
+            "n_estimators": 100,
+            "reg_lambda": 2.0
+          }
+        }
+      },
+      "global_feature_importances": [
+        {
+          "feature": "school",
+          "label": "School",
+          "importance": 0.2346,
+          "method": "tree_feature_importance"
+        },
+        {
+          "feature": "failures",
+          "label": "Past Class Failures",
+          "importance": 0.1669,
+          "method": "tree_feature_importance"
+        },
+        {
+          "feature": "higher",
+          "label": "Plans for Higher Education",
+          "importance": 0.1243,
+          "method": "tree_feature_importance"
+        },
+        {
+          "feature": "studytime",
+          "label": "Weekly Study Time",
+          "importance": 0.0455,
+          "method": "tree_feature_importance"
+        },
+        {
+          "feature": "Fedu",
+          "label": "Father's Education",
+          "importance": 0.0424,
+          "method": "tree_feature_importance"
+        },
+        {
+          "feature": "reason",
+          "label": "Reason for Choosing School",
+          "importance": 0.0337,
+          "method": "tree_feature_importance"
+        },
+        {
+          "feature": "famrel",
+          "label": "Family Relationship Quality",
+          "importance": 0.0312,
+          "method": "tree_feature_importance"
+        },
+        {
+          "feature": "goout",
+          "label": "Going Out With Friends",
+          "importance": 0.0281,
+          "method": "tree_feature_importance"
+        },
+        {
+          "feature": "Mjob",
+          "label": "Mother's Job",
+          "importance": 0.0274,
+          "method": "tree_feature_importance"
+        },
+        {
+          "feature": "Walc",
+          "label": "Weekend Alcohol Consumption",
+          "importance": 0.0246,
+          "method": "tree_feature_importance"
+        },
+        {
+          "feature": "absences",
+          "label": "School Absences",
+          "importance": 0.0227,
+          "method": "tree_feature_importance"
+        },
+        {
+          "feature": "Medu",
+          "label": "Mother's Education",
+          "importance": 0.0221,
+          "method": "tree_feature_importance"
+        }
+      ],
+      "artifact_file": "model_early.joblib"
+    },
+    "midterm": {
+      "display_name": "Mid-Semester (With G1 & G2)",
+      "description": "Includes prior period grades G1 and G2 (still excluding target G3) to show how progressive grade tracking improves prediction accuracy.",
+      "num_features": 32,
+      "features": [
+        "school",
+        "sex",
+        "age",
+        "address",
+        "famsize",
+        "Pstatus",
+        "Medu",
+        "Fedu",
+        "Mjob",
+        "Fjob",
+        "reason",
+        "guardian",
+        "traveltime",
+        "studytime",
+        "failures",
+        "schoolsup",
+        "famsup",
+        "paid",
+        "activities",
+        "nursery",
+        "higher",
+        "internet",
+        "romantic",
+        "famrel",
+        "freetime",
+        "goout",
+        "Dalc",
+        "Walc",
+        "health",
+        "absences",
+        "G1",
+        "G2"
+      ],
+      "numeric_features": [
+        "age",
+        "Medu",
+        "Fedu",
+        "traveltime",
+        "studytime",
+        "failures",
+        "famrel",
+        "freetime",
+        "goout",
+        "Dalc",
+        "Walc",
+        "health",
+        "absences",
+        "G1",
+        "G2"
+      ],
+      "categorical_features": [
+        "school",
+        "sex",
+        "address",
+        "famsize",
+        "Pstatus",
+        "Mjob",
+        "Fjob",
+        "reason",
+        "guardian",
+        "schoolsup",
+        "famsup",
+        "paid",
+        "activities",
+        "nursery",
+        "higher",
+        "internet",
+        "romantic"
+      ],
+      "excluded_columns": [
+        "G3"
+      ],
+      "scale_pos_weight": 5.4875,
+      "best_model": "Logistic Regression",
+      "best_metrics": {
+        "accuracy": 0.9077,
+        "precision": 0.6538,
+        "recall": 0.85,
+        "f1": 0.7391,
+        "roc_auc": 0.9373,
+        "confusion_matrix": {
+          "matrix": [
+            [
+              101,
+              9
+            ],
+            [
+              3,
+              17
+            ]
+          ],
+          "tn": 101,
+          "fp": 9,
+          "fn": 3,
+          "tp": 17
+        },
+        "cv_f1_mean": 0.7157,
+        "cv_f1_std": 0.0938,
+        "cv_roc_auc_mean": 0.9544,
+        "cv_roc_auc_std": 0.0297,
+        "best_params": {
+          "C": 1.0,
+          "class_weight": "balanced"
+        }
+      },
+      "models": {
+        "Logistic Regression": {
+          "accuracy": 0.9077,
+          "precision": 0.6538,
+          "recall": 0.85,
+          "f1": 0.7391,
+          "roc_auc": 0.9373,
+          "confusion_matrix": {
+            "matrix": [
+              [
+                101,
+                9
+              ],
+              [
+                3,
+                17
+              ]
+            ],
+            "tn": 101,
+            "fp": 9,
+            "fn": 3,
+            "tp": 17
+          },
+          "cv_f1_mean": 0.7157,
+          "cv_f1_std": 0.0938,
+          "cv_roc_auc_mean": 0.9544,
+          "cv_roc_auc_std": 0.0297,
+          "best_params": {
+            "C": 1.0,
+            "class_weight": "balanced"
+          }
+        },
+        "Random Forest": {
+          "accuracy": 0.8615,
+          "precision": 0.5312,
+          "recall": 0.85,
+          "f1": 0.6538,
+          "roc_auc": 0.9514,
+          "confusion_matrix": {
+            "matrix": [
+              [
+                95,
+                15
+              ],
+              [
+                3,
+                17
+              ]
+            ],
+            "tn": 95,
+            "fp": 15,
+            "fn": 3,
+            "tp": 17
+          },
+          "cv_f1_mean": 0.7746,
+          "cv_f1_std": 0.0755,
+          "cv_roc_auc_mean": 0.9684,
+          "cv_roc_auc_std": 0.0184,
+          "best_params": {
+            "max_depth": 10,
+            "min_samples_leaf": 2,
+            "n_estimators": 200
+          }
+        },
+        "XGBoost": {
+          "accuracy": 0.8846,
+          "precision": 0.5806,
+          "recall": 0.9,
+          "f1": 0.7059,
+          "roc_auc": 0.9336,
+          "confusion_matrix": {
+            "matrix": [
+              [
+                97,
+                13
+              ],
+              [
+                2,
+                18
+              ]
+            ],
+            "tn": 97,
+            "fp": 13,
+            "fn": 2,
+            "tp": 18
+          },
+          "cv_f1_mean": 0.7902,
+          "cv_f1_std": 0.1105,
+          "cv_roc_auc_mean": 0.9722,
+          "cv_roc_auc_std": 0.0173,
+          "best_params": {
+            "learning_rate": 0.05,
+            "max_depth": 3,
+            "min_child_weight": 2,
+            "n_estimators": 150,
+            "reg_lambda": 2.0
+          }
+        }
+      },
+      "global_feature_importances": [
+        {
+          "feature": "G2",
+          "label": "Period 2 Grade (G2)",
+          "importance": 0.1918,
+          "method": "normalized_abs_coef"
+        },
+        {
+          "feature": "G1",
+          "label": "Period 1 Grade (G1)",
+          "importance": 0.1352,
+          "method": "normalized_abs_coef"
+        },
+        {
+          "feature": "Mjob",
+          "label": "Mother's Job",
+          "importance": 0.0918,
+          "method": "normalized_abs_coef"
+        },
+        {
+          "feature": "school",
+          "label": "School",
+          "importance": 0.0677,
+          "method": "normalized_abs_coef"
+        },
+        {
+          "feature": "Fjob",
+          "label": "Father's Job",
+          "importance": 0.0644,
+          "method": "normalized_abs_coef"
+        },
+        {
+          "feature": "guardian",
+          "label": "Primary Guardian",
+          "importance": 0.0537,
+          "method": "normalized_abs_coef"
+        },
+        {
+          "feature": "age",
+          "label": "Age",
+          "importance": 0.0402,
+          "method": "normalized_abs_coef"
+        },
+        {
+          "feature": "activities",
+          "label": "Extracurricular Activities",
+          "importance": 0.0391,
+          "method": "normalized_abs_coef"
+        },
+        {
+          "feature": "address",
+          "label": "Home Address Type",
+          "importance": 0.0267,
+          "method": "normalized_abs_coef"
+        },
+        {
+          "feature": "Pstatus",
+          "label": "Parents' Cohabitation",
+          "importance": 0.025,
+          "method": "normalized_abs_coef"
+        },
+        {
+          "feature": "famsize",
+          "label": "Family Size",
+          "importance": 0.0244,
+          "method": "normalized_abs_coef"
+        },
+        {
+          "feature": "failures",
+          "label": "Past Class Failures",
+          "importance": 0.0238,
+          "method": "normalized_abs_coef"
+        }
+      ],
+      "artifact_file": "model_midterm.joblib"
+    }
+  },
+  "leakage_comparison": {
+    "early_best_model": "Random Forest",
+    "early_f1": 0.5246,
+    "early_roc_auc": 0.8223,
+    "midterm_best_model": "Logistic Regression",
+    "midterm_f1": 0.7391,
+    "midterm_roc_auc": 0.9373,
+    "f1_gain_with_prior_grades": 0.2145,
+    "roc_auc_gain_with_prior_grades": 0.115,
+    "explanation": "Including prior period grades (G1 and G2) dramatically boosts prediction metrics because grades accumulate over the term and strongly correlate with G3. For true early intervention before midterm exams, Mode 'early' excludes G1 and G2 to prevent target-trend leakage and rely solely on actionable behavioral and context signals."
+  }
+}

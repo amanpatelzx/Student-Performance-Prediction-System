@@ -1,0 +1,918 @@
+{
+  "target_column": "G3",
+  "pass_threshold": 10,
+  "positive_class_label": "At-Risk",
+  "negative_class_label": "Pass",
+  "modes": {
+    "early": {
+      "label": "Early Warning (No Prior Grades)",
+      "features": [
+        "school",
+        "sex",
+        "age",
+        "address",
+        "famsize",
+        "Pstatus",
+        "Medu",
+        "Fedu",
+        "Mjob",
+        "Fjob",
+        "reason",
+        "guardian",
+        "traveltime",
+        "studytime",
+        "failures",
+        "schoolsup",
+        "famsup",
+        "paid",
+        "activities",
+        "nursery",
+        "higher",
+        "internet",
+        "romantic",
+        "famrel",
+        "freetime",
+        "goout",
+        "Dalc",
+        "Walc",
+        "health",
+        "absences"
+      ],
+      "core_features": [
+        "studytime",
+        "failures",
+        "absences",
+        "goout",
+        "higher",
+        "schoolsup",
+        "internet",
+        "paid",
+        "Medu",
+        "Fedu"
+      ],
+      "optional_features": [
+        "school",
+        "sex",
+        "age",
+        "address",
+        "famsize",
+        "Pstatus",
+        "Mjob",
+        "Fjob",
+        "reason",
+        "guardian",
+        "traveltime",
+        "famsup",
+        "activities",
+        "nursery",
+        "romantic",
+        "famrel",
+        "freetime",
+        "Dalc",
+        "Walc",
+        "health"
+      ]
+    },
+    "midterm": {
+      "label": "Mid-Semester (With G1 & G2)",
+      "features": [
+        "school",
+        "sex",
+        "age",
+        "address",
+        "famsize",
+        "Pstatus",
+        "Medu",
+        "Fedu",
+        "Mjob",
+        "Fjob",
+        "reason",
+        "guardian",
+        "traveltime",
+        "studytime",
+        "failures",
+        "schoolsup",
+        "famsup",
+        "paid",
+        "activities",
+        "nursery",
+        "higher",
+        "internet",
+        "romantic",
+        "famrel",
+        "freetime",
+        "goout",
+        "Dalc",
+        "Walc",
+        "health",
+        "absences",
+        "G1",
+        "G2"
+      ],
+      "core_features": [
+        "G1",
+        "G2",
+        "studytime",
+        "failures",
+        "absences",
+        "goout",
+        "higher",
+        "schoolsup",
+        "internet",
+        "paid",
+        "Medu",
+        "Fedu"
+      ],
+      "optional_features": [
+        "school",
+        "sex",
+        "age",
+        "address",
+        "famsize",
+        "Pstatus",
+        "Mjob",
+        "Fjob",
+        "reason",
+        "guardian",
+        "traveltime",
+        "famsup",
+        "activities",
+        "nursery",
+        "romantic",
+        "famrel",
+        "freetime",
+        "Dalc",
+        "Walc",
+        "health"
+      ]
+    }
+  },
+  "defaults": {
+    "school": "GP",
+    "sex": "F",
+    "age": 17,
+    "address": "U",
+    "famsize": "GT3",
+    "Pstatus": "T",
+    "Medu": 2,
+    "Fedu": 2,
+    "Mjob": "other",
+    "Fjob": "other",
+    "reason": "course",
+    "guardian": "mother",
+    "traveltime": 1,
+    "studytime": 2,
+    "failures": 0,
+    "schoolsup": "no",
+    "famsup": "yes",
+    "paid": "no",
+    "activities": "no",
+    "nursery": "yes",
+    "higher": "yes",
+    "internet": "yes",
+    "romantic": "no",
+    "famrel": 4,
+    "freetime": 3,
+    "goout": 3,
+    "Dalc": 1,
+    "Walc": 2,
+    "health": 4,
+    "absences": 2,
+    "G1": 11,
+    "G2": 11
+  },
+  "features": {
+    "school": {
+      "name": "school",
+      "label": "School",
+      "description": "",
+      "type": "categorical",
+      "options": [
+        "GP",
+        "MS"
+      ],
+      "default": "GP",
+      "value_labels": {
+        "GP": "Gabriel Pereira (GP)",
+        "MS": "Mousinho da Silveira (MS)"
+      },
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "optional"
+    },
+    "sex": {
+      "name": "sex",
+      "label": "Gender",
+      "description": "",
+      "type": "categorical",
+      "options": [
+        "F",
+        "M"
+      ],
+      "default": "F",
+      "value_labels": {
+        "F": "Female",
+        "M": "Male"
+      },
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "optional"
+    },
+    "age": {
+      "name": "age",
+      "label": "Age",
+      "description": "",
+      "type": "numeric",
+      "min": 15,
+      "max": 22,
+      "step": 1,
+      "default": 17,
+      "value_labels": {},
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "optional"
+    },
+    "address": {
+      "name": "address",
+      "label": "Home Address Type",
+      "description": "",
+      "type": "categorical",
+      "options": [
+        "R",
+        "U"
+      ],
+      "default": "U",
+      "value_labels": {
+        "U": "Urban",
+        "R": "Rural"
+      },
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "optional"
+    },
+    "famsize": {
+      "name": "famsize",
+      "label": "Family Size",
+      "description": "",
+      "type": "categorical",
+      "options": [
+        "GT3",
+        "LE3"
+      ],
+      "default": "GT3",
+      "value_labels": {
+        "LE3": "3 or fewer",
+        "GT3": "More than 3"
+      },
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "optional"
+    },
+    "Pstatus": {
+      "name": "Pstatus",
+      "label": "Parents' Cohabitation",
+      "description": "",
+      "type": "categorical",
+      "options": [
+        "A",
+        "T"
+      ],
+      "default": "T",
+      "value_labels": {
+        "T": "Living together",
+        "A": "Living apart"
+      },
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "optional"
+    },
+    "Medu": {
+      "name": "Medu",
+      "label": "Mother's Education",
+      "description": "0: none, 1: primary, 2: 5th\u20139th, 3: secondary, 4: higher",
+      "type": "numeric",
+      "min": 0,
+      "max": 4,
+      "step": 1,
+      "default": 2,
+      "value_labels": {
+        "0": "None (0)",
+        "1": "Primary (1)",
+        "2": "5th\u20139th grade (2)",
+        "3": "Secondary (3)",
+        "4": "Higher ed (4)"
+      },
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "core"
+    },
+    "Fedu": {
+      "name": "Fedu",
+      "label": "Father's Education",
+      "description": "0: none, 1: primary, 2: 5th\u20139th, 3: secondary, 4: higher",
+      "type": "numeric",
+      "min": 0,
+      "max": 4,
+      "step": 1,
+      "default": 2,
+      "value_labels": {
+        "0": "None (0)",
+        "1": "Primary (1)",
+        "2": "5th\u20139th grade (2)",
+        "3": "Secondary (3)",
+        "4": "Higher ed (4)"
+      },
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "core"
+    },
+    "Mjob": {
+      "name": "Mjob",
+      "label": "Mother's Job",
+      "description": "",
+      "type": "categorical",
+      "options": [
+        "at_home",
+        "health",
+        "other",
+        "services",
+        "teacher"
+      ],
+      "default": "other",
+      "value_labels": {
+        "teacher": "Teacher",
+        "health": "Health care",
+        "services": "Civil services",
+        "at_home": "At home",
+        "other": "Other"
+      },
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "optional"
+    },
+    "Fjob": {
+      "name": "Fjob",
+      "label": "Father's Job",
+      "description": "",
+      "type": "categorical",
+      "options": [
+        "at_home",
+        "health",
+        "other",
+        "services",
+        "teacher"
+      ],
+      "default": "other",
+      "value_labels": {
+        "teacher": "Teacher",
+        "health": "Health care",
+        "services": "Civil services",
+        "at_home": "At home",
+        "other": "Other"
+      },
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "optional"
+    },
+    "reason": {
+      "name": "reason",
+      "label": "Reason for Choosing School",
+      "description": "",
+      "type": "categorical",
+      "options": [
+        "course",
+        "home",
+        "other",
+        "reputation"
+      ],
+      "default": "course",
+      "value_labels": {
+        "home": "Close to home",
+        "reputation": "School reputation",
+        "course": "Course preference",
+        "other": "Other"
+      },
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "optional"
+    },
+    "guardian": {
+      "name": "guardian",
+      "label": "Primary Guardian",
+      "description": "",
+      "type": "categorical",
+      "options": [
+        "father",
+        "mother",
+        "other"
+      ],
+      "default": "mother",
+      "value_labels": {
+        "mother": "Mother",
+        "father": "Father",
+        "other": "Other"
+      },
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "optional"
+    },
+    "traveltime": {
+      "name": "traveltime",
+      "label": "Home-to-School Travel Time",
+      "description": "1: <15 min, 2: 15\u201330 min, 3: 30\u201360 min, 4: >1 hr",
+      "type": "numeric",
+      "min": 1,
+      "max": 4,
+      "step": 1,
+      "default": 1,
+      "value_labels": {
+        "1": "<15 min (1)",
+        "2": "15\u201330 min (2)",
+        "3": "30\u201360 min (3)",
+        "4": ">1 hour (4)"
+      },
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "optional"
+    },
+    "studytime": {
+      "name": "studytime",
+      "label": "Weekly Study Time",
+      "description": "1: <2 hrs, 2: 2\u20135 hrs, 3: 5\u201310 hrs, 4: >10 hrs per week",
+      "type": "numeric",
+      "min": 1,
+      "max": 4,
+      "step": 1,
+      "default": 2,
+      "value_labels": {
+        "1": "<2 hrs/wk (1)",
+        "2": "2\u20135 hrs/wk (2)",
+        "3": "5\u201310 hrs/wk (3)",
+        "4": ">10 hrs/wk (4)"
+      },
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "core"
+    },
+    "failures": {
+      "name": "failures",
+      "label": "Past Class Failures",
+      "description": "Number of past class failures (0\u20133; 3 means 3 or more)",
+      "type": "numeric",
+      "min": 0,
+      "max": 3,
+      "step": 1,
+      "default": 0,
+      "value_labels": {},
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "core"
+    },
+    "schoolsup": {
+      "name": "schoolsup",
+      "label": "School Educational Support",
+      "description": "Receives extra educational support from school",
+      "type": "categorical",
+      "options": [
+        "no",
+        "yes"
+      ],
+      "default": "no",
+      "value_labels": {
+        "yes": "Yes",
+        "no": "No"
+      },
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "core"
+    },
+    "famsup": {
+      "name": "famsup",
+      "label": "Family Educational Support",
+      "description": "",
+      "type": "categorical",
+      "options": [
+        "no",
+        "yes"
+      ],
+      "default": "yes",
+      "value_labels": {
+        "yes": "Yes",
+        "no": "No"
+      },
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "optional"
+    },
+    "paid": {
+      "name": "paid",
+      "label": "Extra Paid Tutoring",
+      "description": "Takes extra paid classes within the course subject",
+      "type": "categorical",
+      "options": [
+        "no",
+        "yes"
+      ],
+      "default": "no",
+      "value_labels": {
+        "yes": "Yes",
+        "no": "No"
+      },
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "core"
+    },
+    "activities": {
+      "name": "activities",
+      "label": "Extracurricular Activities",
+      "description": "",
+      "type": "categorical",
+      "options": [
+        "no",
+        "yes"
+      ],
+      "default": "no",
+      "value_labels": {
+        "yes": "Yes",
+        "no": "No"
+      },
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "optional"
+    },
+    "nursery": {
+      "name": "nursery",
+      "label": "Attended Nursery School",
+      "description": "",
+      "type": "categorical",
+      "options": [
+        "no",
+        "yes"
+      ],
+      "default": "yes",
+      "value_labels": {
+        "yes": "Yes",
+        "no": "No"
+      },
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "optional"
+    },
+    "higher": {
+      "name": "higher",
+      "label": "Plans for Higher Education",
+      "description": "Whether the student wants to pursue higher education",
+      "type": "categorical",
+      "options": [
+        "no",
+        "yes"
+      ],
+      "default": "yes",
+      "value_labels": {
+        "yes": "Yes",
+        "no": "No"
+      },
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "core"
+    },
+    "internet": {
+      "name": "internet",
+      "label": "Home Internet Access",
+      "description": "Has reliable internet access at home",
+      "type": "categorical",
+      "options": [
+        "no",
+        "yes"
+      ],
+      "default": "yes",
+      "value_labels": {
+        "yes": "Yes",
+        "no": "No"
+      },
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "core"
+    },
+    "romantic": {
+      "name": "romantic",
+      "label": "In a Romantic Relationship",
+      "description": "",
+      "type": "categorical",
+      "options": [
+        "no",
+        "yes"
+      ],
+      "default": "no",
+      "value_labels": {
+        "yes": "Yes",
+        "no": "No"
+      },
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "optional"
+    },
+    "famrel": {
+      "name": "famrel",
+      "label": "Family Relationship Quality",
+      "description": "Quality of family relationships (1 = very bad, 5 = excellent)",
+      "type": "numeric",
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "default": 4,
+      "value_labels": {
+        "1": "Very bad (1)",
+        "2": "Low (2)",
+        "3": "Moderate (3)",
+        "4": "Good (4)",
+        "5": "Excellent (5)"
+      },
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "optional"
+    },
+    "freetime": {
+      "name": "freetime",
+      "label": "Free Time After School",
+      "description": "Free time after school (1 = very low, 5 = very high)",
+      "type": "numeric",
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "default": 3,
+      "value_labels": {
+        "1": "Very low (1)",
+        "2": "Low (2)",
+        "3": "Moderate (3)",
+        "4": "High (4)",
+        "5": "Very high (5)"
+      },
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "optional"
+    },
+    "goout": {
+      "name": "goout",
+      "label": "Going Out With Friends",
+      "description": "Frequency of going out with friends (1 = very low, 5 = very high)",
+      "type": "numeric",
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "default": 3,
+      "value_labels": {
+        "1": "Very low (1)",
+        "2": "Low (2)",
+        "3": "Moderate (3)",
+        "4": "High (4)",
+        "5": "Very high (5)"
+      },
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "core"
+    },
+    "Dalc": {
+      "name": "Dalc",
+      "label": "Workday Alcohol Consumption",
+      "description": "Workday alcohol consumption (1 = very low, 5 = very high)",
+      "type": "numeric",
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "default": 1,
+      "value_labels": {
+        "1": "Very low (1)",
+        "2": "Low (2)",
+        "3": "Moderate (3)",
+        "4": "High (4)",
+        "5": "Very high (5)"
+      },
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "optional"
+    },
+    "Walc": {
+      "name": "Walc",
+      "label": "Weekend Alcohol Consumption",
+      "description": "Weekend alcohol consumption (1 = very low, 5 = very high)",
+      "type": "numeric",
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "default": 2,
+      "value_labels": {
+        "1": "Very low (1)",
+        "2": "Low (2)",
+        "3": "Moderate (3)",
+        "4": "High (4)",
+        "5": "Very high (5)"
+      },
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "optional"
+    },
+    "health": {
+      "name": "health",
+      "label": "Current Health Status",
+      "description": "Current health status (1 = very bad, 5 = very good)",
+      "type": "numeric",
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "default": 4,
+      "value_labels": {
+        "1": "Very bad (1)",
+        "2": "Poor (2)",
+        "3": "Fair (3)",
+        "4": "Good (4)",
+        "5": "Very good (5)"
+      },
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "optional"
+    },
+    "absences": {
+      "name": "absences",
+      "label": "School Absences",
+      "description": "Total school absences during the term",
+      "type": "numeric",
+      "min": 0,
+      "max": 32,
+      "step": 1,
+      "default": 2,
+      "value_labels": {},
+      "modes": [
+        "early",
+        "midterm"
+      ],
+      "group": "core"
+    },
+    "G1": {
+      "name": "G1",
+      "label": "Period 1 Grade (G1)",
+      "description": "First period grade out of 20",
+      "type": "numeric",
+      "min": 0,
+      "max": 20,
+      "step": 1,
+      "default": 11,
+      "value_labels": {},
+      "modes": [
+        "midterm"
+      ],
+      "group": "core"
+    },
+    "G2": {
+      "name": "G2",
+      "label": "Period 2 Grade (G2)",
+      "description": "Second period grade out of 20",
+      "type": "numeric",
+      "min": 0,
+      "max": 20,
+      "step": 1,
+      "default": 11,
+      "value_labels": {},
+      "modes": [
+        "midterm"
+      ],
+      "group": "core"
+    }
+  },
+  "sample_profiles": {
+    "high_risk": {
+      "label": "High Risk Example",
+      "description": "Representative anonymized training-set student with elevated risk indicators and lower prior period grades.",
+      "student": {
+        "school": "MS",
+        "sex": "M",
+        "age": 19,
+        "address": "U",
+        "famsize": "GT3",
+        "Pstatus": "T",
+        "Medu": 2,
+        "Fedu": 1,
+        "Mjob": "at_home",
+        "Fjob": "other",
+        "reason": "course",
+        "guardian": "other",
+        "traveltime": 2,
+        "studytime": 1,
+        "failures": 3,
+        "schoolsup": "no",
+        "famsup": "no",
+        "paid": "no",
+        "activities": "yes",
+        "nursery": "no",
+        "higher": "no",
+        "internet": "yes",
+        "romantic": "yes",
+        "famrel": 4,
+        "freetime": 4,
+        "goout": 3,
+        "Dalc": 1,
+        "Walc": 3,
+        "health": 5,
+        "absences": 4,
+        "G1": 8,
+        "G2": 9
+      }
+    },
+    "strong_performer": {
+      "label": "Strong Performer Example",
+      "description": "Representative anonymized training-set student with consistent study habits, zero past failures, and strong prior grades.",
+      "student": {
+        "school": "GP",
+        "sex": "M",
+        "age": 15,
+        "address": "U",
+        "famsize": "GT3",
+        "Pstatus": "T",
+        "Medu": 4,
+        "Fedu": 3,
+        "Mjob": "teacher",
+        "Fjob": "other",
+        "reason": "home",
+        "guardian": "mother",
+        "traveltime": 1,
+        "studytime": 2,
+        "failures": 0,
+        "schoolsup": "no",
+        "famsup": "yes",
+        "paid": "no",
+        "activities": "yes",
+        "nursery": "yes",
+        "higher": "yes",
+        "internet": "yes",
+        "romantic": "no",
+        "famrel": 4,
+        "freetime": 3,
+        "goout": 3,
+        "Dalc": 2,
+        "Walc": 3,
+        "health": 5,
+        "absences": 0,
+        "G1": 11,
+        "G2": 11
+      }
+    }
+  }
+}

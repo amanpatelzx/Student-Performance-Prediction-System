@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # AI-Driven Student Performance Prediction System
 
 An end-to-end, local-first full-stack web application that flags students as **At-Risk** (final grade `G3 < 10 / 20`) or **Pass** (`G3 >= 10 / 20`), shows calibrated risk probabilities, explains which individual factors pushed the prediction up or down, and recommends actionable academic interventions.
@@ -169,3 +170,6 @@ Open http://127.0.0.1:5173 in your browser.
 3. **Holdout Variance vs. Cross-Validation Discipline:** On a 130-student holdout set with only 20 positive examples, single-split F1 fluctuates easily (one student flips recall by 5%). That is why my `metrics.json` reports both 5-fold Stratified CV F1 and holdout F1 — for example, in Mid-Semester mode, Logistic Regression won holdout F1 (`73.9%`) while XGBoost led CV F1 (`79.0%`). Knowing this trade-off makes model selection transparent and defensible.
 4. **Actionable Explainability (Not Just Black-Box Scores):** Raw one-hot encoded SHAP values split a single concept like `Mjob` across 5 bars. `explain.py` aggregates contributions back to each parent feature, handles linear (`coef_` log-odds) and tree models (`shap.TreeExplainer` with XGBoost `pred_contribs=True` fallback), and maps each student's actual top risk drivers to deterministic advising tips.
 5. **Production-Ready API Hygiene:** Everything runs through strict Pydantic v2 validation (`model_dump()`, numeric bounds and categorical sets derived from `schema.json`), `lifespan`-cached model loading (zero disk reload per request), and defensive CSV batch handling (file type, UTF-8 BOM, 5 MB limit, missing optional column warnings, HTTP `400`/`422` errors) backed by automated `pytest` integration tests.
+=======
+# Student-Performance-Prediction-System
+>>>>>>> b24df76267f21dd4edbd9621535c7016ce303193

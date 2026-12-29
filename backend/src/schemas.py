@@ -9,6 +9,63 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 PredictionMode = Literal["early", "midterm"]
 
 
+class RegisterRequest(BaseModel):
+    """Request payload for POST /api/auth/register."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(..., min_length=2, max_length=80)
+    email: str = Field(..., min_length=5, max_length=160)
+    password: str = Field(..., min_length=6, max_length=128)
+
+    @field_validator("name")
+    @classmethod
+    def strip_name(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 2:
+            raise ValueError("Name must be at least 2 characters.")
+        return cleaned
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: str) -> str:
+        cleaned = value.strip().lower()
+        if "@" not in cleaned or "." not in cleaned.split("@")[-1]:
+            raise ValueError("Please provide a valid email address.")
+        return cleaned
+
+
+class LoginRequest(BaseModel):
+    """Request payload for POST /api/auth/login."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(..., min_length=5, max_length=160)
+    password: str = Field(..., min_length=1, max_length=128)
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: str) -> str:
+        return value.strip().lower()
+
+
+class UserPublic(BaseModel):
+    """Public user representation returned by auth endpoints."""
+
+    id: str
+    name: str
+    email: str
+    created_at: str | None = None
+
+
+class AuthResponse(BaseModel):
+    """Response payload for login/register endpoints."""
+
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+    user: UserPublic
+
+
 class StudentInput(BaseModel):
     """Student attributes matching UCI Student Performance dataset (id=320).
 
@@ -82,6 +139,7 @@ class FactorImpact(BaseModel):
 class PredictResponse(BaseModel):
     """Response payload for POST /api/predict."""
 
+    record_id: str | None = None
     mode: PredictionMode
     prediction: Literal["At-Risk", "Pass"]
     risk_probability: float = Field(..., ge=0.0, le=1.0)
@@ -107,6 +165,7 @@ class BatchStudentResult(BaseModel):
 class BatchPredictResponse(BaseModel):
     """Response payload for POST /api/predict/batch."""
 
+    record_id: str | None = None
     mode: PredictionMode
     model_used: str
     total: int
@@ -116,10 +175,49 @@ class BatchPredictResponse(BaseModel):
     results: list[BatchStudentResult]
 
 
+class PredictionHistoryItem(BaseModel):
+    """Saved single-student prediction stored in MongoDB."""
+
+    id: str
+    mode: PredictionMode
+    prediction: Literal["At-Risk", "Pass"]
+    risk_probability: float
+    confidence_level: Literal["Low", "Moderate", "High"]
+    model_used: str
+    top_factors: list[FactorImpact]
+    recommendations: list[str]
+    created_at: str
+
+
+class PredictionHistoryResponse(BaseModel):
+    items: list[PredictionHistoryItem]
+    total: int
+
+
+class BatchHistoryItem(BaseModel):
+    """Saved batch CSV screening summary stored in MongoDB."""
+
+    id: str
+    filename: str
+    mode: PredictionMode
+    model_used: str
+    total: int
+    at_risk_count: int
+    pass_count: int
+    top_flagged_ids: list[str]
+    created_at: str
+
+
+class BatchHistoryResponse(BaseModel):
+    items: list[BatchHistoryItem]
+    total: int
+
+
 class HealthResponse(BaseModel):
     """Response payload for GET /health."""
 
     status: str
     loaded_modes: list[str]
     selected_models: dict[str, str]
+    database: dict[str, Any]
     versions: dict[str, Any]

@@ -6,5 +6,7 @@ xgboost
 shap
 joblib
 ucimlrepo
+pymongo
+PyJWT
 pytest
 httpx

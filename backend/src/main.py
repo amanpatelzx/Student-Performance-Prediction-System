@@ -7,6 +7,7 @@ import json
 import platform
 import sys
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Literal
 
@@ -16,29 +17,75 @@ import pandas as pd
 import shap
 import sklearn
 import xgboost
-from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from bson import ObjectId
+from fastapi import Depends, FastAPI, File, HTTPException, Query, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
+from pymongo.errors import DuplicateKeyError
 
 try:
+    from .auth import (
+        create_access_token,
+        get_current_user,
+        hash_password,
+        serialize_user,
+        verify_password,
+    )
+    from .db import (
+        check_db_health,
+        get_batch_runs_collection,
+        get_predictions_collection,
+        get_users_collection,
+        init_db,
+    )
     from .explain import explain_prediction
     from .schemas import (
+        AuthResponse,
+        BatchHistoryItem,
+        BatchHistoryResponse,
         BatchPredictResponse,
         BatchStudentResult,
         HealthResponse,
+        LoginRequest,
+        PredictionHistoryItem,
+        PredictionHistoryResponse,
         PredictionMode,
         PredictRequest,
         PredictResponse,
+        RegisterRequest,
+        UserPublic,
     )
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from src.auth import (
+        create_access_token,
+        get_current_user,
+        hash_password,
+        serialize_user,
+        verify_password,
+    )
+    from src.db import (
+        check_db_health,
+        get_batch_runs_collection,
+        get_predictions_collection,
+        get_users_collection,
+        init_db,
+    )
     from src.explain import explain_prediction
     from src.schemas import (
+        AuthResponse,
+        BatchHistoryItem,
+        BatchHistoryResponse,
         BatchPredictResponse,
         BatchStudentResult,
         HealthResponse,
+        LoginRequest,
+        PredictionHistoryItem,
+        PredictionHistoryResponse,
         PredictionMode,
         PredictRequest,
         PredictResponse,
+        RegisterRequest,
+        UserPublic,
     )
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -95,7 +142,9 @@ def _compute_confidence(risk_probability: float) -> Literal["Low", "Moderate", "
     return "Low"
 
 
-def _build_feature_labels_and_values(schema: dict[str, Any]) -> tuple[dict[str, str], dict[str, dict[str, str]]]:
+def _build_feature_labels_and_values(
+    schema: dict[str, Any],
+) -> tuple[dict[str, str], dict[str, dict[str, str]]]:
     features = schema.get("features", {})
     labels = {name: meta.get("label", name) for name, meta in features.items()}
     value_labels = {name: meta.get("value_labels", {}) for name, meta in features.items()}
@@ -157,6 +206,14 @@ def _prepare_single_row(
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     load_artifacts()
+    db_status = init_db()
+    if db_status["connected"]:
+        print(f"MongoDB connected: database='{db_status['database']}'")
+    else:
+        print(
+            f"WARNING: MongoDB unavailable at startup ({db_status['error']}). "
+            "Auth and history routes will fail until MongoDB is reachable."
+        )
     yield
 
 
@@ -164,9 +221,9 @@ app = FastAPI(
     title="AI-Driven Student Performance Prediction API",
     description=(
         "Predicts whether a student is At-Risk (G3 < 10) or Pass (G3 >= 10) using dual "
-        "leakage-aware ML pipelines with local factor explanations and actionable interventions."
+        "leakage-aware ML pipelines, JWT authentication, and MongoDB prediction history."
     ),
-    version="1.0.0",
+    version="1.1.0",
     lifespan=lifespan,
 )
 
@@ -184,9 +241,14 @@ app.add_middleware(
 )
 
 
+# ---------------------------------------------------------------------------
+# System & Public Metadata
+# ---------------------------------------------------------------------------
+
+
 @app.get("/health", response_model=HealthResponse, tags=["System"])
 def health_check() -> HealthResponse:
-    """Return service status, loaded prediction modes, and library versions."""
+    """Return service status, loaded prediction modes, MongoDB health, and versions."""
     _ensure_artifacts_loaded()
     selected_models = {
         mode: meta["best_model"] for mode, meta in STATE["metrics"].get("modes", {}).items()
@@ -195,6 +257,7 @@ def health_check() -> HealthResponse:
         status="ok",
         loaded_modes=sorted(STATE["models"].keys()),
         selected_models=selected_models,
+        database=check_db_health(),
         versions={
             "python": platform.python_version(),
             "scikit_learn": sklearn.__version__,
@@ -219,9 +282,85 @@ def get_metrics() -> dict[str, Any]:
     return STATE["metrics"]
 
 
+# ---------------------------------------------------------------------------
+# Authentication (MongoDB + scrypt + JWT)
+# ---------------------------------------------------------------------------
+
+
+@app.post(
+    "/api/auth/register",
+    response_model=AuthResponse,
+    status_code=status.HTTP_201_CREATED,
+    tags=["Auth"],
+)
+def register_user(payload: RegisterRequest) -> AuthResponse:
+    """Create a new user account in MongoDB and return a JWT access token."""
+    users = get_users_collection()
+    now = datetime.now(timezone.utc)
+    doc = {
+        "name": payload.name,
+        "email": payload.email,
+        "password_hash": hash_password(payload.password),
+        "created_at": now,
+    }
+    try:
+        result = users.insert_one(doc)
+    except DuplicateKeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An account with this email already exists.",
+        ) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Unable to reach MongoDB to create account.",
+        ) from exc
+
+    doc["_id"] = result.inserted_id
+    public_user = serialize_user(doc)
+    token = create_access_token(public_user["id"], public_user["email"], public_user["name"])
+    return AuthResponse(access_token=token, user=UserPublic(**public_user))
+
+
+@app.post("/api/auth/login", response_model=AuthResponse, tags=["Auth"])
+def login_user(payload: LoginRequest) -> AuthResponse:
+    """Verify credentials against MongoDB and issue a JWT access token."""
+    try:
+        user_doc = get_users_collection().find_one({"email": payload.email})
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Unable to reach MongoDB to verify credentials.",
+        ) from exc
+
+    if not user_doc or not verify_password(payload.password, user_doc.get("password_hash", "")):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password.",
+        )
+
+    public_user = serialize_user(user_doc)
+    token = create_access_token(public_user["id"], public_user["email"], public_user["name"])
+    return AuthResponse(access_token=token, user=UserPublic(**public_user))
+
+
+@app.get("/api/auth/me", response_model=UserPublic, tags=["Auth"])
+def get_me(current_user: dict[str, Any] = Depends(get_current_user)) -> UserPublic:
+    """Return the currently authenticated user profile."""
+    return UserPublic(**current_user)
+
+
+# ---------------------------------------------------------------------------
+# Predictions (Protected + Persisted to MongoDB)
+# ---------------------------------------------------------------------------
+
+
 @app.post("/api/predict", response_model=PredictResponse, tags=["Prediction"])
-def predict_single(payload: PredictRequest) -> PredictResponse:
-    """Predict risk for a single student with local factor explanations and tips."""
+def predict_single(
+    payload: PredictRequest,
+    current_user: dict[str, Any] = Depends(get_current_user),
+) -> PredictResponse:
+    """Predict risk for a single student, explain factors, and save to MongoDB history."""
     _ensure_artifacts_loaded()
     mode: PredictionMode = payload.mode
     if mode not in STATE["models"]:
@@ -233,7 +372,6 @@ def predict_single(payload: PredictRequest) -> PredictResponse:
     mode_features: list[str] = schema["modes"][mode]["features"]
     model_used: str = metrics["modes"][mode]["best_model"]
 
-    # Pydantic v2 model_dump()
     raw_student = payload.student.model_dump()
     input_df, warnings = _prepare_single_row(raw_student, mode, schema)
 
@@ -253,7 +391,29 @@ def predict_single(payload: PredictRequest) -> PredictResponse:
         top_k=6,
     )
 
+    record_id: str | None = None
+    try:
+        saved = get_predictions_collection().insert_one(
+            {
+                "user_id": current_user["id"],
+                "mode": mode,
+                "prediction": prediction,
+                "risk_probability": round(risk_prob, 4),
+                "confidence_level": confidence,
+                "model_used": model_used,
+                "explainer_method": explanation["explainer_method"],
+                "top_factors": explanation["top_factors"],
+                "recommendations": explanation["recommendations"],
+                "input_snapshot": input_df.iloc[0].to_dict(),
+                "created_at": datetime.now(timezone.utc),
+            }
+        )
+        record_id = str(saved.inserted_id)
+    except Exception:
+        warnings.append("Prediction completed, but could not be saved to MongoDB history.")
+
     return PredictResponse(
+        record_id=record_id,
         mode=mode,
         prediction=prediction,
         risk_probability=round(risk_prob, 4),
@@ -270,8 +430,9 @@ def predict_single(payload: PredictRequest) -> PredictResponse:
 async def predict_batch(
     file: UploadFile = File(...),
     mode: PredictionMode = Query(default="early", description="Prediction mode: 'early' or 'midterm'."),
+    current_user: dict[str, Any] = Depends(get_current_user),
 ) -> BatchPredictResponse:
-    """Screen a CSV file of students and return summary counts and risk-sorted rows."""
+    """Screen a CSV file of students and store the run summary in MongoDB."""
     _ensure_artifacts_loaded()
 
     filename = (file.filename or "").strip()
@@ -322,7 +483,6 @@ async def predict_batch(
             detail=f"CSV has {len(df)} rows; maximum supported batch size is {MAX_BATCH_ROWS}.",
         )
 
-    # Strip stray whitespace around CSV headers
     df.columns = [str(col).strip() for col in df.columns]
 
     schema = STATE["schema"]
@@ -333,7 +493,6 @@ async def predict_batch(
     defaults: dict[str, Any] = schema["defaults"]
     model_used: str = metrics["modes"][mode]["best_model"]
 
-    # Validate required columns
     missing_required = [col for col in REQUIRED_BATCH_COLS[mode] if col not in df.columns]
     if missing_required:
         raise HTTPException(
@@ -354,7 +513,6 @@ async def predict_batch(
             f"{preview}{suffix}."
         )
 
-    # Build clean model dataframe with defaults applied
     clean_data: dict[str, Any] = {}
     for feat in mode_features:
         fdef = feature_defs[feat]
@@ -390,7 +548,6 @@ async def predict_batch(
     model_df = pd.DataFrame(clean_data, columns=mode_features)
     probs = np.clip(pipeline.predict_proba(model_df)[:, 1], 0.0, 1.0)
 
-    # Extract optional identifier column if present
     id_col = next((c for c in ("student_id", "id", "name", "StudentID") if c in df.columns), None)
     feature_labels, value_labels = _build_feature_labels_and_values(schema)
 
@@ -409,7 +566,6 @@ async def predict_batch(
             else f"Student {idx + 1}"
         )
 
-        # Compute concise top risk-increasing labels per student (capped at 3)
         row_df = model_df.iloc[[idx]]
         explanation = explain_prediction(
             pipeline=pipeline,
@@ -437,10 +593,30 @@ async def predict_batch(
             )
         )
 
-    # Sort highest risk first for immediate triage
     results.sort(key=lambda r: r.risk_probability, reverse=True)
 
+    record_id: str | None = None
+    try:
+        flagged = [r.student_id for r in results if r.prediction == "At-Risk"][:5]
+        saved = get_batch_runs_collection().insert_one(
+            {
+                "user_id": current_user["id"],
+                "filename": filename,
+                "mode": mode,
+                "model_used": model_used,
+                "total": len(results),
+                "at_risk_count": at_risk_count,
+                "pass_count": len(results) - at_risk_count,
+                "top_flagged_ids": flagged,
+                "created_at": datetime.now(timezone.utc),
+            }
+        )
+        record_id = str(saved.inserted_id)
+    except Exception:
+        warnings.append("Batch screening completed, but summary could not be saved to MongoDB.")
+
     return BatchPredictResponse(
+        record_id=record_id,
         mode=mode,
         model_used=model_used,
         total=len(results),
@@ -449,3 +625,83 @@ async def predict_batch(
         warnings=warnings,
         results=results,
     )
+
+
+# ---------------------------------------------------------------------------
+# History Endpoints (Protected, Per-User MongoDB Storage)
+# ---------------------------------------------------------------------------
+
+
+@app.get(
+    "/api/history/predictions",
+    response_model=PredictionHistoryResponse,
+    tags=["History"],
+)
+def list_prediction_history(
+    current_user: dict[str, Any] = Depends(get_current_user),
+) -> PredictionHistoryResponse:
+    """Return the authenticated user's most recent single-student predictions."""
+    col = get_predictions_collection()
+    docs = list(col.find({"user_id": current_user["id"]}).sort("created_at", -1).limit(50))
+    items = [
+        PredictionHistoryItem(
+            id=str(doc["_id"]),
+            mode=doc["mode"],
+            prediction=doc["prediction"],
+            risk_probability=doc["risk_probability"],
+            confidence_level=doc["confidence_level"],
+            model_used=doc["model_used"],
+            top_factors=doc.get("top_factors", []),
+            recommendations=doc.get("recommendations", []),
+            created_at=doc["created_at"].isoformat()
+            if isinstance(doc.get("created_at"), datetime)
+            else str(doc.get("created_at", "")),
+        )
+        for doc in docs
+    ]
+    return PredictionHistoryResponse(items=items, total=len(items))
+
+
+@app.delete("/api/history/predictions/{record_id}", tags=["History"])
+def delete_prediction_history(
+    record_id: str,
+    current_user: dict[str, Any] = Depends(get_current_user),
+) -> dict[str, Any]:
+    """Delete a saved prediction owned by the authenticated user."""
+    try:
+        object_id = ObjectId(record_id)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail="Invalid record ID.") from exc
+
+    result = get_predictions_collection().delete_one(
+        {"_id": object_id, "user_id": current_user["id"]}
+    )
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Prediction record not found.")
+    return {"deleted": True, "id": record_id}
+
+
+@app.get("/api/history/batches", response_model=BatchHistoryResponse, tags=["History"])
+def list_batch_history(
+    current_user: dict[str, Any] = Depends(get_current_user),
+) -> BatchHistoryResponse:
+    """Return the authenticated user's most recent batch screening runs."""
+    col = get_batch_runs_collection()
+    docs = list(col.find({"user_id": current_user["id"]}).sort("created_at", -1).limit(30))
+    items = [
+        BatchHistoryItem(
+            id=str(doc["_id"]),
+            filename=doc.get("filename", "upload.csv"),
+            mode=doc["mode"],
+            model_used=doc["model_used"],
+            total=doc["total"],
+            at_risk_count=doc["at_risk_count"],
+            pass_count=doc["pass_count"],
+            top_flagged_ids=doc.get("top_flagged_ids", []),
+            created_at=doc["created_at"].isoformat()
+            if isinstance(doc.get("created_at"), datetime)
+            else str(doc.get("created_at", "")),
+        )
+        for doc in docs
+    ]
+    return BatchHistoryResponse(items=items, total=len(items))
